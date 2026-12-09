@@ -1,30 +1,22 @@
-# Evaluation findings — credit-card fraud detection
+# Analysis
 
-The source ZIP contains model evaluations on the real anonymized ULB/Worldline credit-card transactions. After removal of exact duplicates, 283,726 transactions remained, including 473 fraud cases (0.167%). A chronological 60/20/20 split was used, with thresholds selected on validation data before evaluating the later test set.
+### Why accuracy is misleading
 
-## Why these metrics matter
+Only 0.17% of records are fraudulent. A classifier predicting only legitimate transactions can achieve high accuracy while detecting no fraud.
 
-With only 74 fraud cases among 56,746 test transactions (about 0.13%), a classifier predicting all transactions are legitimate would have high accuracy but zero fraud recall. Precision, recall, F1, PR-AUC and operational alert costs are more useful than raw accuracy alone.
+### Model selection and operational trade-offs
 
-## Model comparison
+Random Forest was selected using the lowest expected fraud-screening cost on validation data, not the test set.
 
-Results below use each model's validation-selected **minimum-cost** threshold; they are held-out test results.
+Logistic Regression: ROC-AUC 0.981, PR-AUC 0.744. At the validation-selected cost threshold 0.9900, test precision 45.8%, recall 81.1%, F1 0.585; 71 false alerts and 14 missed frauds.
 
-| Model | ROC-AUC | PR-AUC | Precision | Recall | F1 | TP | FP | FN |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.9812 | 0.7442 | 45.8% | 81.1% | 0.585 | 60 | 71 | 14 |
-| Random Forest | 0.9658 | 0.8046 | 86.2% | 75.7% | 0.806 | 56 | 9 | 18 |
-| Gradient Boosting | 0.9835 | 0.7676 | 86.2% | 67.6% | 0.758 | 50 | 8 | 24 |
+Random Forest: ROC-AUC 0.966, PR-AUC 0.805. At the validation-selected cost threshold 0.3400, test precision 86.2%, recall 75.7%, F1 0.806; 9 false alerts and 18 missed frauds.
 
-## Preferred model: Random Forest
+Gradient Boosting: ROC-AUC 0.984, PR-AUC 0.768. At the validation-selected cost threshold 0.9500, test precision 86.2%, recall 67.6%, F1 0.758; 8 false alerts and 24 missed frauds.
 
-Under the experiment's illustrative costs (review $5 per alert, $10 extra per false alarm, missed fraud valued at the missed transaction amount), **Random Forest** is the validation-selected recommendation. It has a favorable precision/recall trade-off and higher F1 and PR-AUC than the alternatives. Logistic Regression catches slightly more fraud, but generates more false alarms. Gradient Boosting produces few false alarms but misses more fraud in this operating configuration.
+### Responsible interpretation
 
-These cost assumptions are illustrative rather than verified business economics. Class weights improve learning on rare fraud, but the operating threshold still requires validation-based selection.
-
-## Limitations
-
-- Data covers only two days of historical European transactions from September 2013.
-- Features V1–V28 are anonymized; protected-group fairness cannot be assessed from this dataset.
-- Small positive test count makes estimates uncertain.
-- Real applications require ongoing drift monitoring, human oversight, and validated operational costs.
+- ROC-AUC alone is not sufficient with rare fraud; review PR-AUC, precision, recall and alert volume.
+- False negatives miss fraud; false positives delay legitimate transactions and burden analysts.
+- Costs are illustrative. Review model drift and revalidate on recent data before production use.
+- Features are anonymized and historical; demographic fairness cannot be established from this dataset.
