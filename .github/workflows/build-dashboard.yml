@@ -1,0 +1,39 @@
+name: Build and publish evaluation dashboard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-dashboard.yml'
+permissions:
+  contents: write
+jobs:
+  build-dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install model and chart dependencies
+        run: pip install -r requirements.txt
+      - name: Download original fraud dataset and verify checksum
+        run: python scripts/download_data.py
+      - name: Train models and generate dashboard, cards, plots and scores
+        run: python -m evalboard --n-boot 100
+      - name: Commit generated outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f outputs/metrics.json outputs/dashboard.html outputs/dashboard_preview.png
+          git diff --cached --quiet || git commit -m "results: publish tested dashboard and visualizations"
+          git add -f outputs/MODEL_CARD.md outputs/ANALYSIS.md
+          git diff --cached --quiet || git commit -m "docs: publish generated model card and analysis"
+          git add -f outputs/split.npz outputs/scores_lr.npz outputs/scores_rf.npz outputs/scores_hgb.npz
+          git diff --cached --quiet || git commit -m "results: preserve scored validation and test predictions"
+          git push origin HEAD:main
