@@ -35,6 +35,3 @@ Outputs in `outputs/`: `dashboard.html`, `dashboard_preview.png`, `MODEL_CARD.md
 * **Chronological 60/20/20 split**: train on earlier transactions, tune thresholds on the next block, report on the latest, as in deployment.
 * Class weights instead of SMOTE: no synthetic rows, no leakage risk, same effect on the loss; the cost is that probabilities are no longer calibrated at 0.5, which is why thresholds are tuned.
 * Tests cover metric math against brute force, policy selection, bootstrap pairing, the end-to-end pipeline, **JS-vs-Python parity**, and a headless (jsdom) run of the dashboard page with simulated interaction.
-
-## Limitations
-Few frauds in the test split (wide intervals); fraud prevalence drifts across periods; PCA-anonymised features cannot be audited; cost figures are illustrative. The interactive charts were verified through logic/DOM tests and the matplotlib snapshot, not a real-browser screenshot.
