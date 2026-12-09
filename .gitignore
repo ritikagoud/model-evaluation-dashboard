@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+data/creditcard.csv
+tests/js/node_modules/
+.venv/
